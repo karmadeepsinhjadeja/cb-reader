@@ -46,3 +46,7 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+# local database files
+/prisma/*.db
+/prisma/*.db-journal

@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String             @id @default(cuid())
+  email            String             @unique
+  name             String?
+  image            String?
+  googleId         String?            @unique
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  driveConnection  DriveConnection?
+  series           Series[]
+  comics           Comic[]
+  readingProgress  ReadingProgress[]
+  favorites        Favorite[]
+}
+
+model DriveConnection {
+  id                  String    @id @default(cuid())
+  userId              String    @unique
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rootFolderId        String?
+  rootFolderName      String?
+  connectionStatus    String    @default("disconnected")
+  lastSyncedAt        DateTime?
+  refreshTokenEncrypted String?
+  accessTokenEncrypted  String?
+  tokenExpiresAt      DateTime?
+  changesStartPageToken String?
+  changesPageToken    String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+}
+
+model Series {
+  id                 String   @id @default(cuid())
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  driveFolderId      String
+  slug               String
+  title              String
+  publisher          String?
+  description        String?
+  coverImage         String?
+  metadataProvider   String?
+  externalMetadataId String?
+  metadataManuallyEdited Boolean @default(false)
+  totalIssues        Int      @default(0)
+  isRemoved          Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  comics             Comic[]
+  favorites          Favorite[]
+
+  @@unique([userId, driveFolderId])
+  @@unique([userId, slug])
+  @@index([userId, title])
+}
+
+model Comic {
+  id                    String            @id @default(cuid())
+  userId                String
+  user                  User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  seriesId              String?
+  series                Series?           @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+  driveFileId           String
+  fileName              String
+  slug                  String
+  title                 String
+  issueNumber           String?
+  issueSort             Float             @default(0)
+  publisher             String?
+  description           String?
+  coverImage            String?
+  releaseDate           DateTime?
+  metadataProvider      String?
+  externalMetadataId    String?
+  isStandalone          Boolean           @default(false)
+  metadataManuallyEdited Boolean          @default(false)
+  metadataReviewRequired Boolean          @default(false)
+  isRemoved             Boolean           @default(false)
+  mimeType              String            @default("application/pdf")
+  fileSize              Int?
+  modifiedAt            DateTime?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  readingProgress       ReadingProgress[]
+  favorites             Favorite[]
+
+  @@unique([userId, driveFileId])
+  @@unique([userId, slug])
+  @@index([userId, seriesId])
+  @@index([userId, title])
+}
+
+model ReadingProgress {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comicId           String
+  comic             Comic    @relation(fields: [comicId], references: [id], onDelete: Cascade)
+  lastReadPage      Int      @default(1)
+  totalPages        Int      @default(0)
+  progressPercentage Float   @default(0)
+  lastOpenedAt      DateTime @default(now())
+  isCompleted       Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([userId, comicId])
+  @@index([userId, lastOpenedAt])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comicId   String?
+  comic     Comic?   @relation(fields: [comicId], references: [id], onDelete: Cascade)
+  seriesId  String?
+  series    Series?  @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, comicId])
+  @@unique([userId, seriesId])
+  @@index([userId, createdAt])
+}
