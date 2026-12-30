@@ -9,7 +9,7 @@ the app is the presentation / organization / discovery / reading layer.
 - Empty repo. Node 20, npm available (yarn will be installed).
 - No Google OAuth creds, no real Google Drive, no Comic Vine/Metron key, no hosted Postgres.
 - Per project rules: implement the integration *structure* correctly, document required setup,
-  and provide a **runnable local fallback** (demo data + local SQLite) so the app actually works
+  and provide a **runnable local fallback** (demo data + PostgreSQL) so the app actually works
   end-to-end without external credentials. Do NOT pretend integrations were tested live.
 
 ## Stack decisions
@@ -18,8 +18,7 @@ the app is the presentation / organization / discovery / reading layer.
 - TanStack Query (server state) + Zustand (light client UI state).
 - Framer Motion + Lucide React for motion/icons.
 - react-pdf (pdfjs) for the reader.
-- Prisma ORM. Default datasource = **SQLite** (runs locally with zero external deps); README documents
-  swapping to PostgreSQL/Supabase for Vercel production.
+- Prisma ORM with **PostgreSQL/Supabase** for local development and Vercel production.
 - next-auth v4 for sessions, with a Google provider (env-gated) + a Credentials "demo" provider when
   Google creds are absent, so the app is fully usable locally.
 - Google Drive access via `googleapis`, server-side only. Tokens encrypted at rest in DB.
@@ -60,5 +59,5 @@ prisma             schema + seed
 - [x] PDF.js reader with navigation, layouts, zoom, fullscreen, keyboard controls, and persistent progress.
 - [x] Strict typecheck and Next.js 14.2.35 production build pass.
 - [x] Browser smoke tests pass for library rendering and reader interactions.
-- [x] Initial SQLite migration applies to a fresh database.
+- [x] Initial PostgreSQL migration generated for a fresh database.
 - [ ] Live Google Drive and external metadata-provider verification requires the user's real credentials; setup and limitations are documented rather than claimed as tested.

@@ -23,8 +23,8 @@ Requirements: Node.js 18.18+ and Yarn 1.22+.
 ```bash
 yarn install
 cp .env.example .env
-# The included local .env uses SQLite and DEMO_MODE=true.
-yarn setup
+# Set DATABASE_URL and DIRECT_URL to a development PostgreSQL database.
+yarn prisma migrate deploy
 yarn dev
 ```
 
@@ -101,16 +101,9 @@ These integrations are implemented but **not live-tested without your API creden
 
 ## Database
 
-The checked-in Prisma schema is in `prisma/schema.prisma`. SQLite (`file:./dev.db`) makes the local demo zero-infrastructure. It includes users, Drive connections, series, comics, reading progress, favorites, stable Drive IDs, manual-metadata flags, removal markers, indexes, unique constraints, and cascade rules.
+The checked-in Prisma schema uses PostgreSQL. Set `DATABASE_URL` to a transaction-pooler URL and `DIRECT_URL` to a session-pooler URL for Supabase; use separate development and production databases where possible. Apply the checked-in migration with `yarn prisma migrate deploy`. The schema includes users, Drive connections, series, comics, reading progress, favorites, stable Drive IDs, manual-metadata flags, removal markers, indexes, unique constraints, and cascade rules.
 
-For PostgreSQL/Supabase production:
-
-1. Create a PostgreSQL database and set `DATABASE_URL` to its connection string.
-2. Change the Prisma datasource `provider` from `sqlite` to `postgresql`.
-3. Generate a PostgreSQL migration with `yarn prisma migrate dev --name init` (or use your migration workflow), then run `yarn prisma migrate deploy` in CI/deployment.
-4. Run `yarn prisma generate` before `yarn build`.
-
-The initial SQLite migration is included at `prisma/migrations/20261228000000_init` and was verified against a fresh test database with `yarn prisma migrate deploy`. SQLite's `db push` workflow is convenient for local development but is not the recommended production migration path. Do not share a SQLite file between serverless instances.
+Do not run `yarn setup` against a production database; it pushes the schema and seeds demo records. Keep database credentials out of source control.
 
 ## Deployment (Vercel-compatible)
 
@@ -119,8 +112,8 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). The important settings are:
 - Node.js runtime (not Edge) for Prisma, Google API streams, and encryption.
 - `NEXTAUTH_URL` set to the public HTTPS origin.
 - The Google redirect URI set to `https://your-domain/api/auth/callback/google`.
-- PostgreSQL `DATABASE_URL`, `NEXTAUTH_SECRET`, and a strong `TOKEN_ENCRYPTION_KEY`.
-- Build command: `yarn prisma generate && yarn build`.
+- PostgreSQL `DATABASE_URL` and `DIRECT_URL`, `NEXTAUTH_SECRET`, and a strong `TOKEN_ENCRYPTION_KEY`.
+- Build command: `yarn prisma migrate deploy && yarn build`.
 - Start command: `yarn start`.
 
 ## Security
@@ -132,7 +125,7 @@ See [SECURITY.md](SECURITY.md) for the review and remaining production checklist
 - `yarn typecheck` passes with strict TypeScript.
 - `yarn build` passes with Next.js 14.2.35; the production server was smoke-tested successfully.
 - Browser checks verified the bookshelf, PDF canvas rendering, next-page navigation, double-page mode, zoom, search/filtering, and saved progress without console errors.
-- The local Prisma schema, demo seed, and initial SQLite migration were applied successfully.
+- The PostgreSQL initial migration is generated; applying it to Supabase and verifying the live connection are deployment steps.
 - Google OAuth, live Drive enumeration/streaming, Comic Vine, and Metron require real credentials and have **not** been claimed as live-tested.
 
 ## Main routes

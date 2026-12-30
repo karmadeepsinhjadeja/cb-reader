@@ -10,73 +10,22 @@ Replace `https://comics.example.com` below with your actual public HTTPS URL.
 
 1. Choose a public domain, for example `https://comics.example.com`.
 2. Use HTTPS.
-3. Create a managed **PostgreSQL** database (Supabase, Neon, Railway, or another provider is fine).
-4. Copy its connection string. It will look like:
+3. Create a managed **PostgreSQL** database (the Supabase project is ready).
+4. For Vercel, copy the Supabase transaction pooler URL for `DATABASE_URL` (port `6543`, with `pgbouncer=true`) and session pooler URL for `DIRECT_URL` (port `5432`).
 
-   ```text
-   postgresql://USER:PASSWORD@HOST:5432/DATABASE?schema=public
-   ```
+Keep both URLs private. Do not use a local SQLite file for the Vercel deployment.
 
-Do **not** use `file:./dev.db` or a local SQLite file for a serverless production deployment. SQLite cannot be shared safely between Vercel instances.
+## 2. Apply the PostgreSQL schema
 
-## 2. Switch Prisma from SQLite to PostgreSQL
+The checked-in Prisma schema and initial migration target PostgreSQL. `DATABASE_URL` is used by the app; `DIRECT_URL` is used by Prisma migrations.
 
-The checked-in schema currently uses SQLite for the local demo.
+Apply the initial migration to the empty Supabase database:
 
-1. Back up any local data you want to keep.
-2. In `prisma/schema.prisma`, change:
+```bash
+yarn prisma migrate deploy
+```
 
-   ```prisma
-   datasource db {
-     provider = "sqlite"
-     url      = env("DATABASE_URL")
-   }
-   ```
-
-   to:
-
-   ```prisma
-   datasource db {
-     provider = "postgresql"
-     url      = env("DATABASE_URL")
-   }
-   ```
-
-3. Generate the Prisma client:
-
-   ```bash
-   yarn prisma generate
-   ```
-
-### Apply the schema to the new database
-
-The repository currently contains a **SQLite** migration. Do not run that SQLite SQL against PostgreSQL.
-
-For a fresh production database, use a clean production migration history:
-
-1. Keep a backup of the existing `prisma/migrations` folder.
-2. In a production branch or clean migration directory, generate a new PostgreSQL migration from the updated schema:
-
-   ```bash
-   yarn prisma migrate diff \
-     --from-empty \
-     --to-schema-datamodel prisma/schema.prisma \
-     --script
-   ```
-
-3. Save that output as `migration.sql` in a new migration directory, and set `prisma/migrations/migration_lock.toml` to:
-
-   ```toml
-   provider = "postgresql"
-   ```
-
-4. Apply the new migration with the production database connection available:
-
-   ```bash
-   yarn prisma migrate deploy
-   ```
-
-For a quick initial setup only, `yarn prisma db push` can create the tables instead, but use a proper migration workflow for subsequent schema changes and production releases.
+Do not run `yarn setup` on the production database. It pushes the schema and seeds demo records.
 
 Do not run `yarn setup` on the production database. It is intended for the local demo seed.
 
@@ -123,7 +72,8 @@ Never make your Drive folder public to make PDFs readable. Panel streams private
 Add these in your hosting provider's environment-variable settings, not in frontend code and not in a committed `.env` file:
 
 ```dotenv
-DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DATABASE?schema=public"
+DATABASE_URL="postgresql://USER:PASSWORD@POOLER-HOST:6543/postgres?pgbouncer=true"
+DIRECT_URL="postgresql://USER:PASSWORD@POOLER-HOST:5432/postgres"
 NEXTAUTH_URL="https://comics.example.com"
 NEXTAUTH_SECRET="replace-with-a-long-random-secret"
 TOKEN_ENCRYPTION_KEY="replace-with-at-least-64-random-characters"
@@ -159,7 +109,7 @@ Import the repository into Vercel and use these settings:
 ```text
 Node.js version: 20.x
 Install command: yarn install --frozen-lockfile
-Build command: yarn prisma generate && yarn build
+Build command: yarn prisma migrate deploy && yarn build
 Start command: yarn start
 ```
 
@@ -173,7 +123,7 @@ Before deploying:
 - Keep `DEMO_MODE=false`.
 - Check the deployment logs after the first build.
 
-For future schema changes, run `yarn prisma migrate deploy` as part of the release process with `DATABASE_URL` available, then run the normal build/deploy.
+For future schema changes, run `yarn prisma migrate deploy` as part of the release process with both `DATABASE_URL` and `DIRECT_URL` available, then run the normal build/deploy.
 
 ## 6. Connect your real Drive library
 

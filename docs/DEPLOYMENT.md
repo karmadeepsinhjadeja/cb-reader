@@ -8,7 +8,7 @@ Recommended build settings:
 
 ```text
 Install command: yarn install --frozen-lockfile
-Build command: yarn prisma generate && yarn build
+Build command: yarn prisma migrate deploy && yarn build
 Start command: yarn start
 Node version: 20.x
 ```
@@ -16,7 +16,8 @@ Node version: 20.x
 Set these environment variables in the deployment dashboard:
 
 ```text
-DATABASE_URL=postgresql://...
+DATABASE_URL=postgresql://...:6543/postgres?pgbouncer=true
+DIRECT_URL=postgresql://...:5432/postgres
 NEXTAUTH_URL=https://your-domain
 NEXTAUTH_SECRET=long-random-secret
 TOKEN_ENCRYPTION_KEY=long-random-encryption-key
@@ -28,7 +29,7 @@ COMICVINE_API_KEY=optional
 METRON_API_TOKEN=optional
 ```
 
-Add the production Google redirect URI `https://your-domain/api/auth/callback/google` in Google Cloud Console. Use a managed PostgreSQL/Supabase database rather than a local SQLite file. Apply migrations with `yarn prisma migrate deploy` as part of release, after generating a PostgreSQL migration from the Prisma schema.
+Add the production Google redirect URI `https://your-domain/api/auth/callback/google` in Google Cloud Console. For Supabase on Vercel, use the transaction pooler URL (port `6543`) for `DATABASE_URL` and the session pooler URL (port `5432`) for `DIRECT_URL`. Set the Vercel build command to run `yarn prisma migrate deploy && yarn build`; the checked-in PostgreSQL migration creates the tables on the first deploy. Never run the demo `yarn setup` script against production.
 
 ## Production checklist
 
